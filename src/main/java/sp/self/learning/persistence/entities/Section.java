@@ -1,5 +1,6 @@
 package sp.self.learning.persistence.entities;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
@@ -18,7 +19,7 @@ public class Section extends BaseElement {
     protected String title;
 
     // Element is an interface, so the relationship targets the BaseElement entity
-    @OneToMany(targetEntity = BaseElement.class)
+    @OneToMany(targetEntity = BaseElement.class, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     // Links each section to its children by their ids
     @JoinTable(name = "section_children",
         joinColumns = @JoinColumn(name = "section_id"),

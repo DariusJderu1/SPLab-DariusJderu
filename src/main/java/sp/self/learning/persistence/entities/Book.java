@@ -1,5 +1,6 @@
 package sp.self.learning.persistence.entities;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
@@ -13,7 +14,7 @@ import java.util.List;
 @Entity
 public class Book extends Section {
     // A book can have several authors and an author can write several books
-    @ManyToMany
+    @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     // Stores each link between a book and an author
     @JoinTable(name = "book_authors",
         joinColumns = @JoinColumn(name = "book_id"),
