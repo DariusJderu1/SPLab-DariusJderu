@@ -1,0 +1,15 @@
+main
+{
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 24px;
+    background-color: white;
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+}
+
+h1
+{
+    margin-top: 0;
+    color: #245c43;
+}
