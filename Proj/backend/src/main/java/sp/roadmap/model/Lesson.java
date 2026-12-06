@@ -1,8 +1,17 @@
 package sp.roadmap.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Lob;
+
+@Entity
 public class Lesson extends LearningActivity
 {
+    @Lob
     private String content;
+
+    protected Lesson()
+    {
+    }
 
     public Lesson(String title, String content, int estimatedDurationMinutes)
     {
