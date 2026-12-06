@@ -1,8 +1,17 @@
 package sp.roadmap.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+
+@Entity
 public class Resource extends LearningNode
 {
+    @Column(length = 2048)
     private String url;
+
+    protected Resource()
+    {
+    }
 
     public Resource(String title, String url)
     {

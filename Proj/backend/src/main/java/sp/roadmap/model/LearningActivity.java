@@ -1,9 +1,16 @@
 package sp.roadmap.model;
 
+import jakarta.persistence.Entity;
+
+@Entity
 public abstract class LearningActivity extends LearningNode
 {
     private int estimatedDurationMinutes;
     private boolean completed;
+
+    protected LearningActivity()
+    {
+    }
 
     protected LearningActivity(String title, int estimatedDurationMinutes)
     {

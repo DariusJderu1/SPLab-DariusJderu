@@ -1,8 +1,17 @@
 package sp.roadmap.model;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.Lob;
+
+@Entity
 public class Note extends LearningNode
 {
+    @Lob
     private String text;
+
+    protected Note()
+    {
+    }
 
     public Note(String title, String text)
     {
