@@ -1,0 +1,52 @@
+Learning Roadmap Builder - Organizarea planurilor de invatare
+
+Descriere
+Aplicatia permite crearea si gestionarea unor planuri personale de invatare.
+Fiecare plan are o structura arborescenta formata din module si submodule,
+care pot contine lectii, exercitii, resurse si notite.
+
+Exemplu de structura
+Plan: Invatare Java
+  Modul: Programare orientata pe obiecte
+    Submodul: Mostenire
+      Lectie: Clase de baza si clase derivate
+      Exercitiu: Construirea unei ierarhii de clase
+      Resursa: Link catre un material de studiu
+      Notita: Observatii personale
+
+Functionalitati
+- Crearea si listarea planurilor de invatare.
+- Adaugarea modulelor, submodulelor si elementelor individuale.
+- Vizualizarea arborelui si a detaliilor unui element.
+- Editarea si stergerea elementelor.
+- Marcarea lectiilor si exercitiilor ca finalizate.
+- Generarea unui sumar pentru un plan sau un modul: numarul activitatilor,
+  numarul activitatilor finalizate, durata estimata totala si timpul ramas.
+- Calcularea progresului dupa numarul activitatilor sau dupa durata estimata.
+- Actualizarea datelor afisate atunci cand planul este modificat.
+
+Lectiile si exercitiile au o durata estimata si o stare de finalizare.
+Resursele si notitele ofera informatii suplimentare si nu intra in calculul
+progresului. Doar planurile si modulele pot contine alte elemente.
+
+Tehnologii
+- Backend: Java si Spring Boot, cu API RESTful.
+- Persistenta: Spring Data JPA si baza de date H2, salvata pe disc.
+- Frontend: Angular, cu template-uri HTML si stiluri CSS simple.
+- Notificari catre frontend: Server-Sent Events (SSE).
+
+Design patterns si principii
+- Composite: reprezentarea modulelor si a elementelor intr-un arbore.
+- Visitor: parcurgerea arborelui pentru colectarea statisticilor.
+- Strategy: alegerea metodei de calcul al progresului.
+- Observer: notificarea clientilor conectati cand un plan se modifica.
+- Command: organizarea operatiilor de modificare in comenzi separate.
+- Repository si Adapter: separarea operatiilor de persistenta de
+  implementarea lor prin Spring Data JPA.
+- Dependency Injection si Inversion of Control: gestionarea componentelor
+  si a dependentelor de catre Spring.
+
+Interfata si limite
+Interfata va fi simpla: o lista de planuri, un arbore cu indentare, detaliile
+elementului selectat, formulare si un sumar cu progresul.
+Proiectul nu include autentificare, upload de fisiere sau drag-and-drop.
