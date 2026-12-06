@@ -15,12 +15,30 @@ public class LearningModule extends LearningNode
 
     public void add(LearningNode node)
     {
+        if(node == null)
+            throw new IllegalArgumentException("Nodul nu poate fi null.");
+
+        if(node instanceof Roadmap)
+            throw new IllegalArgumentException("Un plan nu poate fi copilul altui nod.");
+
+        if(node.getParent() != null)
+            throw new IllegalArgumentException("Nodul are deja un parinte.");
+
+        // Nu putem adauga modulul in el insusi sau unul dintre stramosii lui.
+        for(LearningModule ancestor = this; ancestor != null; ancestor = ancestor.getParent())
+        {
+            if(ancestor == node)
+                throw new IllegalArgumentException("Adaugarea nodului ar crea un ciclu.");
+        }
+
         children.add(node);
+        node.setParent(this);
     }
 
     public void remove(LearningNode node)
     {
-        children.remove(node);
+        if(children.remove(node))
+            node.setParent(null);
     }
 
     public LearningNode get(int index)
