@@ -1,0 +1,24 @@
+<section aria-label="Sumar si progres">
+    <h2>Sumar: {{ scope().title }}</h2>
+    <label for="progress-strategy">Calculeaza progresul dupa</label>
+    <select id="progress-strategy" [ngModel]="strategy()" (ngModelChange)="strategy.set($event)">
+        <option value="activities">Numarul activitatilor</option>
+        <option value="duration">Durata estimata</option>
+    </select>
+
+    @if (summary(); as result)
+    {
+        <p>Activitati finalizate: {{ result.completedActivities }} din {{ result.totalActivities }}</p>
+        <p>Timp estimat: {{ result.totalEstimatedMinutes }} minute in total, {{ result.remainingEstimatedMinutes }} ramase</p>
+        <p>Progres: {{ result.progressPercentage | number:'1.0-1' }}%</p>
+        <progress aria-label="Progres" max="100" [value]="result.progressPercentage"></progress>
+    }
+    @else if (error())
+    {
+        <p class="error" role="alert">{{ error() }}</p>
+    }
+    @else
+    {
+        <p role="status">Se incarca sumarul...</p>
+    }
+</section>

@@ -37,6 +37,18 @@ export interface RoadmapNode extends RoadmapListItem
     children: RoadmapNode[];
 }
 
+export type ProgressStrategy = 'activities' | 'duration';
+
+export interface RoadmapSummary
+{
+    totalActivities: number;
+    completedActivities: number;
+    totalEstimatedMinutes: number;
+    remainingEstimatedMinutes: number;
+    strategy: ProgressStrategy;
+    progressPercentage: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class RoadmapsApiService
 {
@@ -51,6 +63,41 @@ export class RoadmapsApiService
     getRoadmap(id: number): Observable<RoadmapNode>
     {
         return this.http.get<RoadmapNode>(`${this.url}/${id}`);
+    }
+
+    getSummary(roadmapId: number, scope: RoadmapNode, strategy: ProgressStrategy): Observable<RoadmapSummary>
+    {
+        const roadmapUrl = `${this.url}/${roadmapId}`;
+        const summaryUrl = scope.type === 'MODULE'
+            ? `${roadmapUrl}/nodes/${scope.id}/summary`
+            : `${roadmapUrl}/summary`;
+
+        return this.http.get<RoadmapSummary>(summaryUrl, { params: { strategy } });
+    }
+
+    watchChanges(): Observable<number | null>
+    {
+        return new Observable(subscriber =>
+        {
+            const source = new EventSource(`${this.url}/events`);
+            // La conectare si reconectare, recitim datele care s-ar fi putut schimba.
+            source.addEventListener('open', () => subscriber.next(null));
+            source.addEventListener('roadmap-changed', (event: MessageEvent<string>) =>
+            {
+                try
+                {
+                    const change = JSON.parse(event.data);
+                    if(Number.isInteger(change?.roadmapId))
+                        subscriber.next(change.roadmapId);
+                }
+                catch
+                {
+                    // Ignoram mesajele care nu contin un eveniment valid.
+                }
+            });
+
+            return () => source.close();
+        });
     }
 
     createRoadmap(title: string): Observable<RoadmapListItem>

@@ -6,7 +6,7 @@
         <div class="form-controls">
             <input id="roadmap-title" name="title" type="text" [(ngModel)]="title"
                    maxlength="255" required [disabled]="creating()">
-            <button type="submit" [disabled]="loading() || creating() || !!loadError() || !title.trim()">
+            <button type="submit" [disabled]="loading() || creating() || nodeBusy() || !!loadError() || !title.trim()">
                 {{ creating() ? 'Se salveaza...' : 'Adauga plan' }}
             </button>
         </div>
@@ -84,7 +84,7 @@
                     @if (nodeFormMode(); as mode)
                     {
                         <app-node-form [node]="mode === 'edit' ? node : null" [labels]="nodeTypeLabels"
-                                       [saving]="nodeBusy()" [error]="nodeSaveError()"
+                                       [saving]="nodeBusy() || creating()" [error]="nodeSaveError()"
                                        (save)="saveNode($event)" (cancel)="closeNodeForm()" />
                     }
                     @else if (confirmingDelete())
@@ -92,7 +92,7 @@
                         <div class="delete-confirmation" role="group" aria-label="Confirmarea stergerii">
                             <p>Stergi „{{ node.title }}” si toate elementele pe care le contine?</p>
                             <div class="form-controls">
-                                <button type="button" class="danger" [disabled]="nodeBusy()" (click)="deleteSelectedNode()">
+                                <button type="button" class="danger" [disabled]="nodeBusy() || creating()" (click)="deleteSelectedNode()">
                                     {{ nodeBusy() ? 'Se sterge...' : 'Confirma stergerea' }}
                                 </button>
                                 <button type="button" [disabled]="nodeBusy()" (click)="cancelDelete()">Anuleaza</button>
@@ -104,7 +104,7 @@
                         @if (node.completed !== undefined)
                         {
                             <label class="completion-control">
-                                <input type="checkbox" [checked]="node.completed" [disabled]="nodeBusy()"
+                                <input type="checkbox" [checked]="node.completed" [disabled]="nodeBusy() || creating()"
                                        (click)="toggleCompleted($event)">
                                 Finalizat
                             </label>
@@ -130,5 +130,7 @@
                 </section>
             }
         </section>
+        <app-roadmap-summary [roadmapId]="roadmap.id"
+                             [scope]="summaryScope() ?? roadmap" />
     }
 </main>
