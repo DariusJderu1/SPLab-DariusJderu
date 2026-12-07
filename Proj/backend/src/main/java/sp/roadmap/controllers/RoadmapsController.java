@@ -3,6 +3,7 @@ package sp.roadmap.controllers;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,6 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 import sp.roadmap.commands.AddNodeCommand;
 import sp.roadmap.commands.CommandContext;
 import sp.roadmap.commands.CreateRoadmapCommand;
+import sp.roadmap.commands.DeleteNodeCommand;
+import sp.roadmap.commands.DeleteRoadmapCommand;
 import sp.roadmap.commands.GetAllRoadmapsCommand;
 import sp.roadmap.commands.GetRoadmapByIdCommand;
 import sp.roadmap.commands.UpdateNodeCommand;
@@ -89,13 +92,37 @@ public class RoadmapsController
                                    @RequestBody UpdateNodeRequest request)
     {
         Roadmap roadmap = findRoadmapForUpdate(id);
+        LearningNode node = findElementInRoadmap(roadmap, nodeId);
+        UpdateNodeCommand command = validateNodeUpdate(node, request);
+        return NodeResponse.from(command.execute(commandContext, node));
+    }
+
+    @DeleteMapping("/{id}")
+    @Transactional
+    public ResponseEntity<Void> deleteRoadmap(@PathVariable("id") Integer id)
+    {
+        Roadmap roadmap = findRoadmapForUpdate(id);
+        new DeleteRoadmapCommand().execute(commandContext, roadmap);
+        return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping("/{id}/nodes/{nodeId}")
+    @Transactional
+    public ResponseEntity<Void> deleteNode(@PathVariable("id") Integer id, @PathVariable("nodeId") Integer nodeId)
+    {
+        Roadmap roadmap = findRoadmapForUpdate(id);
+        LearningNode node = findElementInRoadmap(roadmap, nodeId);
+        new DeleteNodeCommand().execute(commandContext, node);
+        return ResponseEntity.noContent().build();
+    }
+
+    private LearningNode findElementInRoadmap(Roadmap roadmap, Integer nodeId)
+    {
         String missingNodeMessage = "Elementul nu exista in acest plan.";
         if(roadmap.getId().equals(nodeId))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, missingNodeMessage);
 
-        LearningNode node = findNodeInRoadmap(roadmap, nodeId, missingNodeMessage);
-        UpdateNodeCommand command = validateNodeUpdate(node, request);
-        return NodeResponse.from(command.execute(commandContext, node));
+        return findNodeInRoadmap(roadmap, nodeId, missingNodeMessage);
     }
 
     private Roadmap findRoadmapForUpdate(Integer id)
