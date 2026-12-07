@@ -34,7 +34,7 @@
                 {
                     <li>
                         <button type="button" class="plan-button" [attr.aria-pressed]="selectedRoadmapId() === roadmap.id"
-                                (click)="selectRoadmap(roadmap.id)">
+                                [disabled]="savingNode()" (click)="selectRoadmap(roadmap.id)">
                             {{ roadmap.title }}
                         </button>
                     </li>
@@ -61,7 +61,7 @@
             <div>
                 <h2>Structura planului</h2>
                 <app-roadmap-tree [roadmap]="roadmap" [selectedId]="selectedNode()?.id"
-                                  (nodeSelected)="selectedNode.set($event)" />
+                                  [disabled]="savingNode()" (nodeSelected)="selectNode($event)" />
             </div>
             @if (selectedNode(); as node)
             {
@@ -80,6 +80,25 @@
                     {
                         <p>Durata estimata: {{ node.estimatedDurationMinutes }} minute</p>
                         <p>Stare: {{ node.completed ? 'Finalizat' : 'Nefinalizat' }}</p>
+                    }
+                    @if (nodeFormMode(); as mode)
+                    {
+                        <app-node-form [node]="mode === 'edit' ? node : null" [labels]="nodeTypeLabels"
+                                       [saving]="savingNode()" [error]="nodeSaveError()"
+                                       (save)="saveNode($event)" (cancel)="closeNodeForm()" />
+                    }
+                    @else
+                    {
+                        <div class="form-controls">
+                            @if (node.type === 'ROADMAP' || node.type === 'MODULE')
+                            {
+                                <button type="button" (click)="openNodeForm('add')">Adauga element</button>
+                            }
+                            @if (node.type !== 'ROADMAP')
+                            {
+                                <button type="button" (click)="openNodeForm('edit')">Editeaza element</button>
+                            }
+                        </div>
                     }
                 </section>
             }

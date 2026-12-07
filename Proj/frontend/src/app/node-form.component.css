@@ -1,0 +1,40 @@
+fieldset
+{
+    margin: 12px 0 0;
+    padding: 10px;
+    min-width: 0;
+    border: 1px solid #dddddd;
+    border-radius: 4px;
+}
+
+label
+{
+    display: block;
+    margin-top: 8px;
+}
+
+input, select, textarea, button
+{
+    font: inherit;
+    padding: 4px 8px;
+    border: 1px solid #777777;
+    border-radius: 4px;
+}
+
+input, select, textarea
+{
+    width: 100%;
+}
+
+.actions
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.error
+{
+    color: #a32121;
+}

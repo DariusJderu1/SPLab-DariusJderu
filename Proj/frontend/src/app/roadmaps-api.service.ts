@@ -9,6 +9,21 @@ export interface RoadmapListItem
 }
 
 export type RoadmapNodeType = 'ROADMAP' | 'MODULE' | 'LESSON' | 'EXERCISE' | 'RESOURCE' | 'NOTE';
+export type EditableNodeType = Exclude<RoadmapNodeType, 'ROADMAP'>;
+
+export interface NodeFields
+{
+    title: string;
+    content?: string;
+    url?: string;
+    estimatedDurationMinutes?: number;
+}
+
+export interface CreateNodeRequest extends NodeFields
+{
+    parentId: number;
+    type: EditableNodeType;
+}
 
 export interface RoadmapNode extends RoadmapListItem
 {
@@ -39,5 +54,15 @@ export class RoadmapsApiService
     createRoadmap(title: string): Observable<RoadmapListItem>
     {
         return this.http.post<RoadmapListItem>(this.url, { title });
+    }
+
+    addNode(roadmapId: number, request: CreateNodeRequest): Observable<RoadmapNode>
+    {
+        return this.http.post<RoadmapNode>(`${this.url}/${roadmapId}/nodes`, request);
+    }
+
+    updateNode(roadmapId: number, nodeId: number, request: Partial<NodeFields>): Observable<RoadmapNode>
+    {
+        return this.http.patch<RoadmapNode>(`${this.url}/${roadmapId}/nodes/${nodeId}`, request);
     }
 }

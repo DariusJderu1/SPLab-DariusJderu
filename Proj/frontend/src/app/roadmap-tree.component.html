@@ -1,5 +1,5 @@
 <button type="button" class="node" [attr.aria-pressed]="selectedId() === roadmap().id"
-        (click)="nodeSelected.emit(roadmap())">
+        [disabled]="disabled()" (click)="nodeSelected.emit(roadmap())">
     {{ roadmap().title }}
 </button>
 
@@ -21,12 +21,13 @@
                 {
                     <button type="button" class="toggle"
                             [attr.aria-label]="(expandedIds().has(node.id) ? 'Restrange ' : 'Extinde ') + node.title"
-                            [attr.aria-expanded]="expandedIds().has(node.id)" (click)="toggleModule(node.id)">
+                            [attr.aria-expanded]="expandedIds().has(node.id)" [disabled]="disabled()"
+                            (click)="toggleModule(node.id)">
                         {{ expandedIds().has(node.id) ? '-' : '+' }}
                     </button>
                 }
                 <button type="button" class="node" [attr.aria-pressed]="selectedId() === node.id"
-                        (click)="nodeSelected.emit(node)">
+                        [disabled]="disabled()" (click)="nodeSelected.emit(node)">
                     {{ node.title }}
                 </button>
                 @if (node.children.length && expandedIds().has(node.id))

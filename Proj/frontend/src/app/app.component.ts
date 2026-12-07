@@ -1,19 +1,21 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
+import { NodeFormComponent, NodeFormValue } from './node-form.component';
 import { RoadmapTreeComponent } from './roadmap-tree.component';
 import { RoadmapListItem, RoadmapNode, RoadmapNodeType, RoadmapsApiService } from './roadmaps-api.service';
 
 @Component({
     selector: 'app-root',
-    imports: [FormsModule, RoadmapTreeComponent],
+    imports: [FormsModule, NodeFormComponent, RoadmapTreeComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.css'
 })
 export class AppComponent implements OnInit
 {
     private readonly roadmapsApi = inject(RoadmapsApiService);
+    private readonly treeComponent = viewChild(RoadmapTreeComponent);
     private treeRequest?: Subscription;
 
     protected readonly roadmaps = signal<RoadmapListItem[]>([]);
@@ -28,6 +30,9 @@ export class AppComponent implements OnInit
     protected readonly selectedNode = signal<RoadmapNode | null>(null);
     protected readonly treeLoading = signal(false);
     protected readonly treeError = signal('');
+    protected readonly nodeFormMode = signal<'add' | 'edit' | null>(null);
+    protected readonly savingNode = signal(false);
+    protected readonly nodeSaveError = signal('');
     protected readonly nodeTypeLabels: Record<RoadmapNodeType, string> = {
         ROADMAP: 'Plan',
         MODULE: 'Modul',
@@ -88,6 +93,10 @@ export class AppComponent implements OnInit
 
     protected selectRoadmap(id: number): void
     {
+        if(this.savingNode())
+            return;
+
+        this.closeNodeForm();
         this.treeRequest?.unsubscribe();
         this.selectedRoadmapId.set(id);
         this.roadmapTree.set(null);
@@ -108,5 +117,73 @@ export class AppComponent implements OnInit
                 this.treeLoading.set(false);
             }
         });
+    }
+
+    protected selectNode(node: RoadmapNode): void
+    {
+        if(this.savingNode())
+            return;
+
+        this.closeNodeForm();
+        this.selectedNode.set(node);
+    }
+
+    protected openNodeForm(mode: 'add' | 'edit'): void
+    {
+        this.nodeSaveError.set('');
+        this.nodeFormMode.set(mode);
+    }
+
+    protected closeNodeForm(): void
+    {
+        this.nodeFormMode.set(null);
+        this.nodeSaveError.set('');
+    }
+
+    protected saveNode(value: NodeFormValue): void
+    {
+        const roadmap = this.roadmapTree();
+        const node = this.selectedNode();
+        const mode = this.nodeFormMode();
+        if(!roadmap || !node || !mode || this.savingNode())
+            return;
+
+        this.savingNode.set(true);
+        this.nodeSaveError.set('');
+
+        const { type, ...fields } = value;
+        const request = mode === 'add'
+            ? this.roadmapsApi.addNode(roadmap.id, { parentId: node.id, type, ...fields })
+            : this.roadmapsApi.updateNode(roadmap.id, node.id, fields);
+
+        request.subscribe({
+            next: savedNode =>
+            {
+                const update = mode === 'add'
+                    ? (parent: RoadmapNode) => ({ ...parent, children: [...parent.children, savedNode] })
+                    : () => savedNode;
+
+                this.roadmapTree.set(this.updateTreeNode(roadmap, node.id, update));
+                if(mode === 'add')
+                    this.treeComponent()?.expandModule(node.id);
+                this.selectedNode.set(savedNode);
+                this.savingNode.set(false);
+                this.closeNodeForm();
+            },
+            error: (error: HttpErrorResponse) =>
+            {
+                const detail = error.error?.detail;
+                this.nodeSaveError.set(typeof detail === 'string' ? detail : 'Elementul nu a putut fi salvat.');
+                this.savingNode.set(false);
+            }
+        });
+    }
+
+    private updateTreeNode(node: RoadmapNode, id: number, update: (match: RoadmapNode) => RoadmapNode): RoadmapNode
+    {
+        if(node.id === id)
+            return update(node);
+
+        return { ...node, children: node.children.map(child => this.updateTreeNode(child, id, update)) };
     }
 }

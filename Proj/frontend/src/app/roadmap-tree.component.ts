@@ -12,8 +12,14 @@ export class RoadmapTreeComponent
 {
     readonly roadmap = input.required<RoadmapNode>();
     readonly selectedId = input<number>();
+    readonly disabled = input(false);
     readonly nodeSelected = output<RoadmapNode>();
     protected readonly expandedIds = signal<Set<number>>(new Set());
+
+    expandModule(id: number): void
+    {
+        this.expandedIds.update(current => new Set(current).add(id));
+    }
 
     protected toggleModule(id: number): void
     {
