@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,7 +16,9 @@ import sp.roadmap.commands.CommandContext;
 import sp.roadmap.commands.CreateRoadmapCommand;
 import sp.roadmap.commands.GetAllRoadmapsCommand;
 import sp.roadmap.commands.GetRoadmapByIdCommand;
+import sp.roadmap.commands.UpdateNodeCommand;
 import sp.roadmap.model.Exercise;
+import sp.roadmap.model.LearningActivity;
 import sp.roadmap.model.LearningModule;
 import sp.roadmap.model.LearningNode;
 import sp.roadmap.model.Lesson;
@@ -74,16 +77,34 @@ public class RoadmapsController
     public ResponseEntity<NodeResponse> addNode(@PathVariable("id") Integer id, @RequestBody AddNodeRequest request)
     {
         LearningNode node = createNode(request);
-
-        // Adaugarile simultane in acelasi plan asteapta ca ordinea copiilor sa fie salvata.
-        Roadmap roadmap = commandContext.nodesRepository().findByIdForUpdate(id)
-                .filter(Roadmap.class::isInstance)
-                .map(Roadmap.class::cast)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planul nu exista."));
-
+        Roadmap roadmap = findRoadmapForUpdate(id);
         LearningModule parent = findParent(roadmap, request.parentId());
         LearningNode savedNode = new AddNodeCommand().execute(commandContext, parent, node);
         return ResponseEntity.status(HttpStatus.CREATED).body(NodeResponse.from(savedNode));
+    }
+
+    @PatchMapping("/{id}/nodes/{nodeId}")
+    @Transactional
+    public NodeResponse updateNode(@PathVariable("id") Integer id, @PathVariable("nodeId") Integer nodeId,
+                                   @RequestBody UpdateNodeRequest request)
+    {
+        Roadmap roadmap = findRoadmapForUpdate(id);
+        String missingNodeMessage = "Elementul nu exista in acest plan.";
+        if(roadmap.getId().equals(nodeId))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, missingNodeMessage);
+
+        LearningNode node = findNodeInRoadmap(roadmap, nodeId, missingNodeMessage);
+        UpdateNodeCommand command = validateNodeUpdate(node, request);
+        return NodeResponse.from(command.execute(commandContext, node));
+    }
+
+    private Roadmap findRoadmapForUpdate(Integer id)
+    {
+        // Modificarile simultane din acelasi plan se executa pe rand.
+        return commandContext.nodesRepository().findByIdForUpdate(id)
+                .filter(Roadmap.class::isInstance)
+                .map(Roadmap.class::cast)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planul nu exista."));
     }
 
     private LearningModule findParent(Roadmap roadmap, Integer parentId)
@@ -91,20 +112,50 @@ public class RoadmapsController
         if(parentId == null || parentId.equals(roadmap.getId()))
             return roadmap;
 
-        LearningNode parent = commandContext.nodesRepository().findById(parentId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Parintele nu exista in acest plan."));
-
-        LearningNode root = parent;
-        while(root.getParent() != null)
-            root = root.getParent();
-
-        if(!roadmap.getId().equals(root.getId()))
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parintele nu exista in acest plan.");
-
+        LearningNode parent = findNodeInRoadmap(roadmap, parentId, "Parintele nu exista in acest plan.");
         if(!(parent instanceof LearningModule module))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Doar planurile si modulele pot contine elemente.");
 
         return module;
+    }
+
+    private LearningNode findNodeInRoadmap(Roadmap roadmap, Integer nodeId, String missingNodeMessage)
+    {
+        LearningNode node = commandContext.nodesRepository().findById(nodeId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, missingNodeMessage));
+
+        LearningNode root = node;
+        while(root.getParent() != null)
+            root = root.getParent();
+
+        if(!roadmap.getId().equals(root.getId()))
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, missingNodeMessage);
+
+        return node;
+    }
+
+    private UpdateNodeCommand validateNodeUpdate(LearningNode node, UpdateNodeRequest request)
+    {
+        if(request.title() == null && request.content() == null && request.url() == null
+                && request.estimatedDurationMinutes() == null && request.completed() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trimite cel putin un camp de modificat.");
+
+        if(request.content() != null && !(node instanceof LearningActivity || node instanceof Note))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Elementul nu are continut text.");
+
+        if(request.url() != null && !(node instanceof Resource))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Doar resursele pot avea un link.");
+
+        if((request.estimatedDurationMinutes() != null || request.completed() != null)
+                && !(node instanceof LearningActivity))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Doar lectiile si exercitiile au durata si stare.");
+
+        String title = request.title() == null ? null : requireTitle(request.title(), "Titlul elementului este obligatoriu.");
+        String content = request.content() == null ? null : requireContent(request.content());
+        String url = request.url() == null ? null : requireUrl(request.url());
+        Integer duration = request.estimatedDurationMinutes() == null ? null : requireDuration(request.estimatedDurationMinutes());
+
+        return new UpdateNodeCommand(title, content, url, duration, request.completed());
     }
 
     private LearningNode createNode(AddNodeRequest request)
@@ -181,6 +232,11 @@ public class RoadmapsController
 
     public record AddNodeRequest(Integer parentId, String type, String title, String content, String url,
                                  Integer estimatedDurationMinutes)
+    {
+    }
+
+    public record UpdateNodeRequest(String title, String content, String url,
+                                    Integer estimatedDurationMinutes, Boolean completed)
     {
     }
 
