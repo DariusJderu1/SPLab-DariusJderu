@@ -1,5 +1,6 @@
 package sp.roadmap.controllers;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +30,7 @@ import sp.roadmap.model.Lesson;
 import sp.roadmap.model.Note;
 import sp.roadmap.model.Resource;
 import sp.roadmap.model.Roadmap;
+import sp.roadmap.observers.RoadmapChangedEvent;
 import sp.roadmap.persistence.CrudRepository;
 import sp.roadmap.persistence.NodeRepository;
 import sp.roadmap.statistics.ActivityCountProgressStrategy;
@@ -45,19 +47,24 @@ import java.util.List;
 public class RoadmapsController
 {
     private final CommandContext commandContext;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public RoadmapsController(CrudRepository<Roadmap, Integer> roadmapsRepository, NodeRepository nodesRepository)
+    public RoadmapsController(CrudRepository<Roadmap, Integer> roadmapsRepository, NodeRepository nodesRepository,
+                              ApplicationEventPublisher eventPublisher)
     {
         commandContext = new CommandContext(roadmapsRepository, nodesRepository);
+        this.eventPublisher = eventPublisher;
     }
 
     @PostMapping
+    @Transactional
     public ResponseEntity<CreateRoadmapResponse> createRoadmap(@RequestBody CreateRoadmapRequest request)
     {
         String title = requireTitle(request.title(), "Titlul planului este obligatoriu.");
         Roadmap roadmap = new CreateRoadmapCommand().execute(commandContext, title);
         URI location = URI.create("/api/roadmaps/" + roadmap.getId());
 
+        eventPublisher.publishEvent(new RoadmapChangedEvent(roadmap.getId()));
         return ResponseEntity.created(location)
                 .body(new CreateRoadmapResponse(roadmap.getId(), roadmap.getTitle()));
     }
@@ -108,6 +115,7 @@ public class RoadmapsController
         Roadmap roadmap = findRoadmapForUpdate(id);
         LearningModule parent = findParent(roadmap, request.parentId());
         LearningNode savedNode = new AddNodeCommand().execute(commandContext, parent, node);
+        eventPublisher.publishEvent(new RoadmapChangedEvent(roadmap.getId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(NodeResponse.from(savedNode));
     }
 
@@ -119,7 +127,9 @@ public class RoadmapsController
         Roadmap roadmap = findRoadmapForUpdate(id);
         LearningNode node = findElementInRoadmap(roadmap, nodeId);
         UpdateNodeCommand command = validateNodeUpdate(node, request);
-        return NodeResponse.from(command.execute(commandContext, node));
+        LearningNode updatedNode = command.execute(commandContext, node);
+        eventPublisher.publishEvent(new RoadmapChangedEvent(roadmap.getId()));
+        return NodeResponse.from(updatedNode);
     }
 
     @DeleteMapping("/{id}")
@@ -128,6 +138,7 @@ public class RoadmapsController
     {
         Roadmap roadmap = findRoadmapForUpdate(id);
         new DeleteRoadmapCommand().execute(commandContext, roadmap);
+        eventPublisher.publishEvent(new RoadmapChangedEvent(roadmap.getId()));
         return ResponseEntity.noContent().build();
     }
 
@@ -138,6 +149,7 @@ public class RoadmapsController
         Roadmap roadmap = findRoadmapForUpdate(id);
         LearningNode node = findElementInRoadmap(roadmap, nodeId);
         new DeleteNodeCommand().execute(commandContext, node);
+        eventPublisher.publishEvent(new RoadmapChangedEvent(roadmap.getId()));
         return ResponseEntity.noContent().build();
     }
 
