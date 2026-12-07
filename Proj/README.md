@@ -1,14 +1,14 @@
 # Learning Roadmap Builder
 
-Aplicatie pentru planuri de invatare. Un plan contine module si submodule, cu lectii, exercitii, resurse si notite. Poti edita sau sterge elementele, marca activitatile ca finalizate si vedea progresul.
+Aplicatie pentru planuri de invatare. Un plan contine module si submodule, cu lectii, exercitii, resurse si notite. Aplicatia permite editarea si stergerea elementelor, marcarea activitatilor ca finalizate si vizualizarea progresului.
 
 ## Pornire pe Windows
 
-Ai nevoie de Java 25 si Node.js 24. Porneste cele doua aplicatii in terminale separate.
+Este nevoie de Java 25 si Node.js 24. Cele doua aplicatii se pornesc in terminale separate.
 
-1. In `Proj/backend`, ruleaza `.\mvnw.cmd spring-boot:run`. Backendul Spring Boot porneste pe portul 8080.
-2. In `Proj/frontend`, ruleaza `npm.cmd ci` pentru instalarea dependentelor, apoi `npm.cmd start`.
-3. Deschide [aplicatia](http://localhost:4200).
+1. In `Proj/backend` se ruleaza `.\mvnw.cmd spring-boot:run`. Backendul Spring Boot porneste pe portul 8080.
+2. In `Proj/frontend` se ruleaza `npm.cmd ci` pentru instalarea dependentelor, apoi `npm.cmd start`.
+3. Aplicatia este disponibila in browser la [localhost:4200](http://localhost:4200).
 
 H2 salveaza datele in `Proj/backend/data/roadmap.mv.db`. Planurile raman salvate dupa repornire.
 
@@ -24,7 +24,7 @@ H2 salveaza datele in `Proj/backend/data/roadmap.mv.db`. Planurile raman salvate
 
 ## Demo
 
-1. Creeaza un plan si adauga un modul cu o lectie de 10 minute si un exercitiu de 90 de minute.
-2. Deschide acelasi plan intr-un al doilea tab si marcheaza lectia ca finalizata in primul tab.
+1. Se creeaza un plan cu un modul, o lectie de 10 minute si un exercitiu de 90 de minute.
+2. Se deschide acelasi plan intr-un al doilea tab. In primul tab, lectia se marcheaza ca finalizata.
 3. In al doilea tab, sumarul se actualizeaza automat: 1 din 2 activitati finalizate si 90 de minute ramase.
-4. Schimba metoda de calcul in sumar. Progresul este 50% dupa numarul activitatilor si 10% dupa durata.
+4. Se compara cele doua metode de calcul din sumar. Progresul este 50% dupa numarul activitatilor si 10% dupa durata.
