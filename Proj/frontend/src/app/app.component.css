@@ -13,3 +13,104 @@ h1
     margin-top: 0;
     color: #245c43;
 }
+
+label
+{
+    display: block;
+    margin-bottom: 4px;
+}
+
+.form-controls
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+input, button
+{
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid #777777;
+    border-radius: 4px;
+}
+
+input
+{
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+button
+{
+    color: white;
+    background-color: #245c43;
+}
+
+button:disabled
+{
+    color: #333333;
+    background-color: #dddddd;
+}
+
+.roadmap-list li + li
+{
+    margin-top: 6px;
+}
+
+.plan-button
+{
+    max-width: 100%;
+    text-align: left;
+    color: #222222;
+    background: white;
+    overflow-wrap: anywhere;
+}
+
+.plan-button[aria-pressed="true"]
+{
+    color: white;
+    background: #245c43;
+}
+
+.roadmap-panel
+{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.roadmap-panel h2
+{
+    margin-top: 0;
+    font-size: 1.15rem;
+}
+
+.node-details
+{
+    padding: 12px;
+    border: 1px solid #dddddd;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+}
+
+.node-content
+{
+    white-space: pre-wrap;
+}
+
+.completion-control
+{
+    margin-bottom: 12px;
+}
+
+.danger:not(:disabled)
+{
+    background-color: #a32121;
+}
+
+.error
+{
+    color: #a32121;
+}

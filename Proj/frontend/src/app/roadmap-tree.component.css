@@ -1,0 +1,37 @@
+:host
+{
+    display: block;
+}
+
+.branch
+{
+    margin: 4px 0;
+    padding-left: 16px;
+    list-style: none;
+    border-left: 1px solid #dddddd;
+}
+
+button
+{
+    font: inherit;
+    color: #222222;
+    background: white;
+    border: 1px solid #aaaaaa;
+    border-radius: 4px;
+    margin: 2px 4px 2px 0;
+    padding: 2px 8px;
+}
+
+.node
+{
+    max-width: 100%;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.node[aria-pressed="true"]
+{
+    color: #173c2b;
+    background: #e4f0e9;
+    border-color: #245c43;
+}

@@ -1,0 +1,40 @@
+<button type="button" class="node" [attr.aria-pressed]="selectedId() === roadmap().id"
+        [disabled]="disabled()" (click)="nodeSelected.emit(roadmap())">
+    {{ roadmap().title }}
+</button>
+
+@if (roadmap().children.length)
+{
+    <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: roadmap().children }" />
+}
+@else
+{
+    <p>Acest plan nu are inca elemente.</p>
+}
+
+<ng-template #branch let-nodes>
+    <ul class="branch">
+        @for (node of nodes; track node.id)
+        {
+            <li>
+                @if (node.children.length)
+                {
+                    <button type="button" class="toggle"
+                            [attr.aria-label]="(expandedIds().has(node.id) ? 'Restrange ' : 'Extinde ') + node.title"
+                            [attr.aria-expanded]="expandedIds().has(node.id)" [disabled]="disabled()"
+                            (click)="toggleModule(node.id)">
+                        {{ expandedIds().has(node.id) ? '-' : '+' }}
+                    </button>
+                }
+                <button type="button" class="node" [attr.aria-pressed]="selectedId() === node.id"
+                        [disabled]="disabled()" (click)="nodeSelected.emit(node)">
+                    {{ node.title }}
+                </button>
+                @if (node.children.length && expandedIds().has(node.id))
+                {
+                    <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: node.children }" />
+                }
+            </li>
+        }
+    </ul>
+</ng-template>

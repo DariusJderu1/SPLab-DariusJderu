@@ -1,4 +1,136 @@
 <main>
     <h1>Planuri de invatare</h1>
-    <p>Organizeaza lectii, exercitii, resurse si notite in module de invatare.</p>
+
+    <form (ngSubmit)="createRoadmap()">
+        <label for="roadmap-title">Titlul planului</label>
+        <div class="form-controls">
+            <input id="roadmap-title" name="title" type="text" [(ngModel)]="title"
+                   maxlength="255" required [disabled]="creating()">
+            <button type="submit" [disabled]="loading() || creating() || nodeBusy() || !!loadError() || !title.trim()">
+                {{ creating() ? 'Se salveaza...' : 'Adauga plan' }}
+            </button>
+        </div>
+        @if (createError())
+        {
+            <p class="error" role="alert">{{ createError() }}</p>
+        }
+    </form>
+
+    @if (loading())
+    {
+        <p role="status">Se incarca planurile...</p>
+    }
+    @else if (loadError())
+    {
+        <p class="error" role="alert">{{ loadError() }}</p>
+        <button type="button" (click)="loadRoadmaps()">Incearca din nou</button>
+    }
+    @else
+    {
+        @if (roadmaps().length)
+        {
+            <ul class="roadmap-list">
+                @for (roadmap of roadmaps(); track roadmap.id)
+                {
+                    <li>
+                        <button type="button" class="plan-button" [attr.aria-pressed]="selectedRoadmapId() === roadmap.id"
+                                [disabled]="nodeBusy()" (click)="selectRoadmap(roadmap.id)">
+                            {{ roadmap.title }}
+                        </button>
+                    </li>
+                }
+            </ul>
+        }
+        @else
+        {
+            <p>Nu ai niciun plan de invatare.</p>
+        }
+    }
+
+    @if (treeLoading())
+    {
+        <p role="status">Se incarca planul...</p>
+    }
+    @else if (treeError())
+    {
+        <p class="error" role="alert">{{ treeError() }}</p>
+    }
+    @else if (roadmapTree(); as roadmap)
+    {
+        <section class="roadmap-panel" aria-label="Planul selectat">
+            <div>
+                <h2>Structura planului</h2>
+                <app-roadmap-tree [roadmap]="roadmap" [selectedId]="selectedNode()?.id"
+                                  [disabled]="nodeBusy()" (nodeSelected)="selectNode($event)" />
+            </div>
+            @if (selectedNode(); as node)
+            {
+                <section class="node-details" aria-label="Detaliile elementului">
+                    <h2>{{ node.title }}</h2>
+                    <p>Tip: {{ nodeTypeLabels[node.type] }}</p>
+                    @if (node.content)
+                    {
+                        <p class="node-content">{{ node.content }}</p>
+                    }
+                    @if (node.url)
+                    {
+                        <p><a [href]="node.url" target="_blank" rel="noopener noreferrer">Deschide resursa</a></p>
+                    }
+                    @if (node.estimatedDurationMinutes !== undefined)
+                    {
+                        <p>Durata estimata: {{ node.estimatedDurationMinutes }} minute</p>
+                        <p>Stare: {{ node.completed ? 'Finalizat' : 'Nefinalizat' }}</p>
+                    }
+                    @if (nodeFormMode(); as mode)
+                    {
+                        <app-node-form [node]="mode === 'edit' ? node : null" [labels]="nodeTypeLabels"
+                                       [saving]="nodeBusy() || creating()" [error]="nodeSaveError()"
+                                       (save)="saveNode($event)" (cancel)="closeNodeForm()" />
+                    }
+                    @else if (confirmingDelete())
+                    {
+                        <div class="delete-confirmation" role="group" aria-label="Confirmarea stergerii">
+                            <p>Stergi „{{ node.title }}” si toate elementele pe care le contine?</p>
+                            <div class="form-controls">
+                                <button type="button" class="danger" [disabled]="nodeBusy() || creating()" (click)="deleteSelectedNode()">
+                                    {{ nodeBusy() ? 'Se sterge...' : 'Confirma stergerea' }}
+                                </button>
+                                <button type="button" [disabled]="nodeBusy()" (click)="cancelDelete()">Anuleaza</button>
+                            </div>
+                        </div>
+                    }
+                    @else
+                    {
+                        @if (node.completed !== undefined)
+                        {
+                            <label class="completion-control">
+                                <input type="checkbox" [checked]="node.completed" [disabled]="nodeBusy() || creating()"
+                                       (click)="toggleCompleted($event)">
+                                Finalizat
+                            </label>
+                        }
+                        <div class="form-controls">
+                            @if (node.type === 'ROADMAP' || node.type === 'MODULE')
+                            {
+                                <button type="button" [disabled]="nodeBusy()" (click)="openNodeForm('add')">Adauga element</button>
+                            }
+                            @if (node.type !== 'ROADMAP')
+                            {
+                                <button type="button" [disabled]="nodeBusy()" (click)="openNodeForm('edit')">Editeaza element</button>
+                            }
+                            <button type="button" class="danger" [disabled]="nodeBusy()" (click)="confirmDelete()">
+                                {{ node.type === 'ROADMAP' ? 'Sterge planul' : 'Sterge elementul' }}
+                            </button>
+                        </div>
+                    }
+                    @if (nodeActionError())
+                    {
+                        <p class="error" role="alert">{{ nodeActionError() }}</p>
+                    }
+                </section>
+            }
+        </section>
+        <app-roadmap-summary [roadmapId]="roadmap.id"
+                             [scope]="summaryScope() ?? roadmap" />
+    }
 </main>

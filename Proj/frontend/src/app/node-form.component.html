@@ -1,0 +1,46 @@
+<form (ngSubmit)="submit()">
+    <fieldset [disabled]="saving()">
+        <legend>{{ node() ? 'Editeaza element' : 'Adauga element' }}</legend>
+        @if (!node())
+        {
+            <label for="node-type">Tipul elementului</label>
+            <select id="node-type" name="type" [(ngModel)]="type">
+                @for (option of types; track option)
+                {
+                    <option [value]="option">{{ labels()[option] }}</option>
+                }
+            </select>
+        }
+
+        <label for="node-title">Titlul elementului</label>
+        <input id="node-title" name="nodeTitle" type="text" [(ngModel)]="title" maxlength="255" required>
+
+        @if (hasContent())
+        {
+            <label for="node-content">{{ type === 'EXERCISE' ? 'Instructiuni' : 'Continut' }}</label>
+            <textarea id="node-content" name="content" rows="4" [(ngModel)]="content" required></textarea>
+        }
+
+        @if (type === 'RESOURCE')
+        {
+            <label for="node-url">Linkul resursei</label>
+            <input id="node-url" name="url" type="url" [(ngModel)]="url" maxlength="2048" required>
+        }
+
+        @if (hasDuration())
+        {
+            <label for="node-duration">Durata estimata in minute</label>
+            <input id="node-duration" name="duration" type="number" [(ngModel)]="duration"
+                   min="1" max="2147483647" step="1" required>
+        }
+
+        <div class="actions">
+            <button type="submit" [disabled]="!canSave()">{{ saving() ? 'Se salveaza...' : 'Salveaza elementul' }}</button>
+            <button type="button" (click)="cancel.emit()">Anuleaza</button>
+        </div>
+    </fieldset>
+    @if (error())
+    {
+        <p class="error" role="alert">{{ error() }}</p>
+    }
+</form>
