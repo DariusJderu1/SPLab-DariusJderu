@@ -32,7 +32,12 @@
             <ul class="roadmap-list">
                 @for (roadmap of roadmaps(); track roadmap.id)
                 {
-                    <li>{{ roadmap.title }}</li>
+                    <li>
+                        <button type="button" class="plan-button" [attr.aria-pressed]="selectedRoadmapId() === roadmap.id"
+                                (click)="selectRoadmap(roadmap.id)">
+                            {{ roadmap.title }}
+                        </button>
+                    </li>
                 }
             </ul>
         }
@@ -40,5 +45,44 @@
         {
             <p>Nu ai niciun plan de invatare.</p>
         }
+    }
+
+    @if (treeLoading())
+    {
+        <p role="status">Se incarca planul...</p>
+    }
+    @else if (treeError())
+    {
+        <p class="error" role="alert">{{ treeError() }}</p>
+    }
+    @else if (roadmapTree(); as roadmap)
+    {
+        <section class="roadmap-panel" aria-label="Planul selectat">
+            <div>
+                <h2>Structura planului</h2>
+                <app-roadmap-tree [roadmap]="roadmap" [selectedId]="selectedNode()?.id"
+                                  (nodeSelected)="selectedNode.set($event)" />
+            </div>
+            @if (selectedNode(); as node)
+            {
+                <section class="node-details" aria-label="Detaliile elementului">
+                    <h2>{{ node.title }}</h2>
+                    <p>Tip: {{ nodeTypeLabels[node.type] }}</p>
+                    @if (node.content)
+                    {
+                        <p class="node-content">{{ node.content }}</p>
+                    }
+                    @if (node.url)
+                    {
+                        <p><a [href]="node.url" target="_blank" rel="noopener noreferrer">Deschide resursa</a></p>
+                    }
+                    @if (node.estimatedDurationMinutes !== undefined)
+                    {
+                        <p>Durata estimata: {{ node.estimatedDurationMinutes }} minute</p>
+                        <p>Stare: {{ node.completed ? 'Finalizat' : 'Nefinalizat' }}</p>
+                    }
+                </section>
+            }
+        </section>
     }
 </main>

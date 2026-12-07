@@ -8,6 +8,18 @@ export interface RoadmapListItem
     title: string;
 }
 
+export type RoadmapNodeType = 'ROADMAP' | 'MODULE' | 'LESSON' | 'EXERCISE' | 'RESOURCE' | 'NOTE';
+
+export interface RoadmapNode extends RoadmapListItem
+{
+    type: RoadmapNodeType;
+    content?: string;
+    url?: string;
+    estimatedDurationMinutes?: number;
+    completed?: boolean;
+    children: RoadmapNode[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class RoadmapsApiService
 {
@@ -17,6 +29,11 @@ export class RoadmapsApiService
     listRoadmaps(): Observable<RoadmapListItem[]>
     {
         return this.http.get<RoadmapListItem[]>(this.url);
+    }
+
+    getRoadmap(id: number): Observable<RoadmapNode>
+    {
+        return this.http.get<RoadmapNode>(`${this.url}/${id}`);
     }
 
     createRoadmap(title: string): Observable<RoadmapListItem>
