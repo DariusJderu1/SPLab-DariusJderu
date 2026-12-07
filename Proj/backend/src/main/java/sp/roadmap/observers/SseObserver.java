@@ -24,9 +24,9 @@ public class SseObserver implements Observer
 
     public void subscribe(TaskScheduler scheduler)
     {
-        // Comentariile SSE ajuta serverul sa detecteze clientii deconectati in repaus.
+        // Mesajul periodic permite detectarea unei conexiuni blocate la oricare capat.
         heartbeat = scheduler.scheduleWithFixedDelay(
-                () -> send(SseEmitter.event().comment("keep-alive")),
+                () -> send(SseEmitter.event().name("heartbeat").data("keep-alive")),
                 scheduler.getClock().instant().plus(HEARTBEAT_INTERVAL), HEARTBEAT_INTERVAL);
 
         emitter.onCompletion(this::detach);
