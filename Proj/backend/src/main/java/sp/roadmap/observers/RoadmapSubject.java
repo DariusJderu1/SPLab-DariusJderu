@@ -3,6 +3,8 @@ package sp.roadmap.observers;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.util.Objects;
 import java.util.Set;
@@ -28,6 +30,7 @@ public class RoadmapSubject implements Subject
     }
 
     @Override
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void notifyObservers(RoadmapChangedEvent event)
     {
         for(Observer observer : observers)
