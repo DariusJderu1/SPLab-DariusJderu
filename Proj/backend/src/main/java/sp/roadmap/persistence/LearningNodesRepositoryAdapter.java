@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public class LearningNodesRepositoryAdapter implements CrudRepository<LearningNode, Integer>
+public class LearningNodesRepositoryAdapter implements NodeRepository
 {
     private final LearningNodesRepository learningNodesRepository;
 
@@ -28,6 +28,12 @@ public class LearningNodesRepositoryAdapter implements CrudRepository<LearningNo
     public Optional<LearningNode> findById(Integer id)
     {
         return learningNodesRepository.findById(id);
+    }
+
+    @Override
+    public Optional<LearningNode> findByIdForUpdate(Integer id)
+    {
+        return learningNodesRepository.findByIdForUpdate(id);
     }
 
     @Override
