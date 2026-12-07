@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import sp.roadmap.commands.AddNodeCommand;
@@ -30,6 +31,11 @@ import sp.roadmap.model.Resource;
 import sp.roadmap.model.Roadmap;
 import sp.roadmap.persistence.CrudRepository;
 import sp.roadmap.persistence.NodeRepository;
+import sp.roadmap.statistics.ActivityCountProgressStrategy;
+import sp.roadmap.statistics.EstimatedDurationProgressStrategy;
+import sp.roadmap.statistics.LearningStatistics;
+import sp.roadmap.statistics.LearningStatisticsVisitor;
+import sp.roadmap.statistics.ProgressStrategy;
 
 import java.net.URI;
 import java.util.List;
@@ -68,11 +74,30 @@ public class RoadmapsController
     @Transactional(readOnly = true)
     public NodeResponse getRoadmapById(@PathVariable("id") Integer id)
     {
-        Roadmap roadmap = new GetRoadmapByIdCommand().execute(commandContext, id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planul nu exista."));
+        Roadmap roadmap = findRoadmap(id);
 
         // Citim copiii in tranzactie si trimitem un DTO fara legaturi inapoi spre parinti.
         return NodeResponse.from(roadmap);
+    }
+
+    @GetMapping("/{id}/summary")
+    @Transactional(readOnly = true)
+    public SummaryResponse getRoadmapSummary(@PathVariable("id") Integer id,
+            @RequestParam(name = "strategy", defaultValue = "activities") String strategy)
+    {
+        return buildSummary(findRoadmap(id), strategy);
+    }
+
+    @GetMapping("/{id}/nodes/{nodeId}/summary")
+    @Transactional(readOnly = true)
+    public SummaryResponse getModuleSummary(@PathVariable("id") Integer id, @PathVariable("nodeId") Integer nodeId,
+            @RequestParam(name = "strategy", defaultValue = "activities") String strategy)
+    {
+        LearningNode node = findElementInRoadmap(findRoadmap(id), nodeId);
+        if(!(node instanceof LearningModule module))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sumarul este disponibil pentru planuri si module.");
+
+        return buildSummary(module, strategy);
     }
 
     @PostMapping("/{id}/nodes")
@@ -114,6 +139,28 @@ public class RoadmapsController
         LearningNode node = findElementInRoadmap(roadmap, nodeId);
         new DeleteNodeCommand().execute(commandContext, node);
         return ResponseEntity.noContent().build();
+    }
+
+    private SummaryResponse buildSummary(LearningModule root, String strategy)
+    {
+        ProgressStrategy progressStrategy = switch(strategy)
+        {
+            case "activities" -> new ActivityCountProgressStrategy();
+            case "duration" -> new EstimatedDurationProgressStrategy();
+            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Strategia trebuie sa fie activities sau duration.");
+        };
+
+        LearningStatistics statistics = LearningStatisticsVisitor.calculate(root);
+        double progressPercentage = progressStrategy.calculatePercentage(statistics);
+        return new SummaryResponse(statistics.totalActivities(), statistics.completedActivities(),
+                statistics.totalEstimatedMinutes(), statistics.remainingEstimatedMinutes(), strategy, progressPercentage);
+    }
+
+    private Roadmap findRoadmap(Integer id)
+    {
+        return new GetRoadmapByIdCommand().execute(commandContext, id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planul nu exista."));
     }
 
     private LearningNode findElementInRoadmap(Roadmap roadmap, Integer nodeId)
@@ -255,6 +302,11 @@ public class RoadmapsController
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Linkul trebuie sa foloseasca HTTP sau HTTPS.");
 
         return trimmedUrl;
+    }
+
+    public record SummaryResponse(int totalActivities, int completedActivities, long totalEstimatedMinutes,
+                                  long remainingEstimatedMinutes, String strategy, double progressPercentage)
+    {
     }
 
     public record AddNodeRequest(Integer parentId, String type, String title, String content, String url,

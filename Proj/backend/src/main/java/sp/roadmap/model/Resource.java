@@ -19,6 +19,12 @@ public class Resource extends LearningNode
         this.url = url;
     }
 
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+    }
+
     public String getUrl()
     {
         return url;

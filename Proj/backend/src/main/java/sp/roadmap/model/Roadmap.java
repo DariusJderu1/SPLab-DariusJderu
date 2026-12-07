@@ -13,4 +13,11 @@ public class Roadmap extends LearningModule
     {
         super(title);
     }
+
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+        acceptChildren(visitor);
+    }
 }
