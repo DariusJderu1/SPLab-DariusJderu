@@ -19,6 +19,12 @@ public class Lesson extends LearningActivity
         this.content = content;
     }
 
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+    }
+
     public String getContent()
     {
         return content;

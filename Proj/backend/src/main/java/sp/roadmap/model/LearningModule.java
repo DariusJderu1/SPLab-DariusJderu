@@ -28,6 +28,19 @@ public class LearningModule extends LearningNode
         super(title);
     }
 
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+        acceptChildren(visitor);
+    }
+
+    protected void acceptChildren(Visitor visitor)
+    {
+        for(LearningNode child : children)
+            child.accept(visitor);
+    }
+
     public void add(LearningNode node)
     {
         if(node == null)

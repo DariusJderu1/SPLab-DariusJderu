@@ -33,6 +33,8 @@ public abstract class LearningNode
         this.title = title;
     }
 
+    public abstract void accept(Visitor visitor);
+
     public Integer getId()
     {
         return id;

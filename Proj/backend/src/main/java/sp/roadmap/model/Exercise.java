@@ -19,6 +19,12 @@ public class Exercise extends LearningActivity
         this.instructions = instructions;
     }
 
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+    }
+
     public String getInstructions()
     {
         return instructions;

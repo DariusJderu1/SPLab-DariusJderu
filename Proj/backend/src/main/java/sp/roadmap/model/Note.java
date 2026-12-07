@@ -19,6 +19,12 @@ public class Note extends LearningNode
         this.text = text;
     }
 
+    @Override
+    public void accept(Visitor visitor)
+    {
+        visitor.visit(this);
+    }
+
     public String getText()
     {
         return text;
