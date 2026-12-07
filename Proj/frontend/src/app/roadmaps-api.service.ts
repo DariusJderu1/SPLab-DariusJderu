@@ -79,24 +79,62 @@ export class RoadmapsApiService
     {
         return new Observable(subscriber =>
         {
-            const source = new EventSource(`${this.url}/events`);
-            // La conectare si reconectare, recitim datele care s-ar fi putut schimba.
-            source.addEventListener('open', () => subscriber.next(null));
-            source.addEventListener('roadmap-changed', (event: MessageEvent<string>) =>
-            {
-                try
-                {
-                    const change = JSON.parse(event.data);
-                    if(Number.isInteger(change?.roadmapId))
-                        subscriber.next(change.roadmapId);
-                }
-                catch
-                {
-                    // Ignoram mesajele care nu contin un eveniment valid.
-                }
-            });
+            const retryDelay = 3000;
+            // Backendul trimite heartbeat la fiecare 15 secunde.
+            const inactivityTimeout = 35000;
+            let source: EventSource | null = null;
+            let timer: ReturnType<typeof setTimeout> | undefined;
 
-            return () => source.close();
+            const reconnect = () =>
+            {
+                source?.close();
+                source = null;
+                clearTimeout(timer);
+                timer = setTimeout(connect, retryDelay);
+            };
+
+            const resetInactivityTimer = () =>
+            {
+                clearTimeout(timer);
+                timer = setTimeout(reconnect, inactivityTimeout);
+            };
+
+            const connect = () =>
+            {
+                const connection = new EventSource(`${this.url}/events`);
+                source = connection;
+                resetInactivityTimer();
+
+                connection.addEventListener('error', reconnect);
+                connection.addEventListener('heartbeat', resetInactivityTimer);
+                connection.addEventListener('open', () =>
+                {
+                    resetInactivityTimer();
+                    subscriber.next(null);
+                });
+                connection.addEventListener('roadmap-changed', (event: MessageEvent<string>) =>
+                {
+                    resetInactivityTimer();
+                    try
+                    {
+                        const change = JSON.parse(event.data);
+                        if(Number.isInteger(change?.roadmapId))
+                            subscriber.next(change.roadmapId);
+                    }
+                    catch
+                    {
+                        // Ignoram mesajele care nu contin un eveniment valid.
+                    }
+                });
+            };
+
+            connect();
+
+            return () =>
+            {
+                clearTimeout(timer);
+                source?.close();
+            };
         });
     }
 
