@@ -13,3 +13,52 @@ h1
     margin-top: 0;
     color: #245c43;
 }
+
+label
+{
+    display: block;
+    margin-bottom: 4px;
+}
+
+.form-controls
+{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+input, button
+{
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid #777777;
+    border-radius: 4px;
+}
+
+input
+{
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+button
+{
+    color: white;
+    background-color: #245c43;
+}
+
+button:disabled
+{
+    color: #333333;
+    background-color: #dddddd;
+}
+
+.roadmap-list li + li
+{
+    margin-top: 6px;
+}
+
+.error
+{
+    color: #a32121;
+}

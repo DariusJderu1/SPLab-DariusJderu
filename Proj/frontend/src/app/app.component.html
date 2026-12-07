@@ -1,4 +1,44 @@
 <main>
     <h1>Planuri de invatare</h1>
-    <p>Organizeaza lectii, exercitii, resurse si notite in module de invatare.</p>
+
+    <form (ngSubmit)="createRoadmap()">
+        <label for="roadmap-title">Titlul planului</label>
+        <div class="form-controls">
+            <input id="roadmap-title" name="title" type="text" [(ngModel)]="title"
+                   maxlength="255" required [disabled]="creating()">
+            <button type="submit" [disabled]="loading() || creating() || !!loadError() || !title.trim()">
+                {{ creating() ? 'Se salveaza...' : 'Adauga plan' }}
+            </button>
+        </div>
+        @if (createError())
+        {
+            <p class="error" role="alert">{{ createError() }}</p>
+        }
+    </form>
+
+    @if (loading())
+    {
+        <p role="status">Se incarca planurile...</p>
+    }
+    @else if (loadError())
+    {
+        <p class="error" role="alert">{{ loadError() }}</p>
+        <button type="button" (click)="loadRoadmaps()">Incearca din nou</button>
+    }
+    @else
+    {
+        @if (roadmaps().length)
+        {
+            <ul class="roadmap-list">
+                @for (roadmap of roadmaps(); track roadmap.id)
+                {
+                    <li>{{ roadmap.title }}</li>
+                }
+            </ul>
+        }
+        @else
+        {
+            <p>Nu ai niciun plan de invatare.</p>
+        }
+    }
 </main>
