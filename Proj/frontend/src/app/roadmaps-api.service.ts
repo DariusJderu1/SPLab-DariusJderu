@@ -25,6 +25,8 @@ export interface CreateNodeRequest extends NodeFields
     type: EditableNodeType;
 }
 
+export type UpdateNodeRequest = Partial<NodeFields> & { completed?: boolean };
+
 export interface RoadmapNode extends RoadmapListItem
 {
     type: RoadmapNodeType;
@@ -61,8 +63,18 @@ export class RoadmapsApiService
         return this.http.post<RoadmapNode>(`${this.url}/${roadmapId}/nodes`, request);
     }
 
-    updateNode(roadmapId: number, nodeId: number, request: Partial<NodeFields>): Observable<RoadmapNode>
+    updateNode(roadmapId: number, nodeId: number, request: UpdateNodeRequest): Observable<RoadmapNode>
     {
         return this.http.patch<RoadmapNode>(`${this.url}/${roadmapId}/nodes/${nodeId}`, request);
+    }
+
+    deleteRoadmap(roadmapId: number): Observable<void>
+    {
+        return this.http.delete<void>(`${this.url}/${roadmapId}`);
+    }
+
+    deleteNode(roadmapId: number, nodeId: number): Observable<void>
+    {
+        return this.http.delete<void>(`${this.url}/${roadmapId}/nodes/${nodeId}`);
     }
 }

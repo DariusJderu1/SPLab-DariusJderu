@@ -34,7 +34,7 @@
                 {
                     <li>
                         <button type="button" class="plan-button" [attr.aria-pressed]="selectedRoadmapId() === roadmap.id"
-                                [disabled]="savingNode()" (click)="selectRoadmap(roadmap.id)">
+                                [disabled]="nodeBusy()" (click)="selectRoadmap(roadmap.id)">
                             {{ roadmap.title }}
                         </button>
                     </li>
@@ -61,7 +61,7 @@
             <div>
                 <h2>Structura planului</h2>
                 <app-roadmap-tree [roadmap]="roadmap" [selectedId]="selectedNode()?.id"
-                                  [disabled]="savingNode()" (nodeSelected)="selectNode($event)" />
+                                  [disabled]="nodeBusy()" (nodeSelected)="selectNode($event)" />
             </div>
             @if (selectedNode(); as node)
             {
@@ -84,21 +84,48 @@
                     @if (nodeFormMode(); as mode)
                     {
                         <app-node-form [node]="mode === 'edit' ? node : null" [labels]="nodeTypeLabels"
-                                       [saving]="savingNode()" [error]="nodeSaveError()"
+                                       [saving]="nodeBusy()" [error]="nodeSaveError()"
                                        (save)="saveNode($event)" (cancel)="closeNodeForm()" />
+                    }
+                    @else if (confirmingDelete())
+                    {
+                        <div class="delete-confirmation" role="group" aria-label="Confirmarea stergerii">
+                            <p>Stergi „{{ node.title }}” si toate elementele pe care le contine?</p>
+                            <div class="form-controls">
+                                <button type="button" class="danger" [disabled]="nodeBusy()" (click)="deleteSelectedNode()">
+                                    {{ nodeBusy() ? 'Se sterge...' : 'Confirma stergerea' }}
+                                </button>
+                                <button type="button" [disabled]="nodeBusy()" (click)="cancelDelete()">Anuleaza</button>
+                            </div>
+                        </div>
                     }
                     @else
                     {
+                        @if (node.completed !== undefined)
+                        {
+                            <label class="completion-control">
+                                <input type="checkbox" [checked]="node.completed" [disabled]="nodeBusy()"
+                                       (click)="toggleCompleted($event)">
+                                Finalizat
+                            </label>
+                        }
                         <div class="form-controls">
                             @if (node.type === 'ROADMAP' || node.type === 'MODULE')
                             {
-                                <button type="button" (click)="openNodeForm('add')">Adauga element</button>
+                                <button type="button" [disabled]="nodeBusy()" (click)="openNodeForm('add')">Adauga element</button>
                             }
                             @if (node.type !== 'ROADMAP')
                             {
-                                <button type="button" (click)="openNodeForm('edit')">Editeaza element</button>
+                                <button type="button" [disabled]="nodeBusy()" (click)="openNodeForm('edit')">Editeaza element</button>
                             }
+                            <button type="button" class="danger" [disabled]="nodeBusy()" (click)="confirmDelete()">
+                                {{ node.type === 'ROADMAP' ? 'Sterge planul' : 'Sterge elementul' }}
+                            </button>
                         </div>
+                    }
+                    @if (nodeActionError())
+                    {
+                        <p class="error" role="alert">{{ nodeActionError() }}</p>
                     }
                 </section>
             }

@@ -31,8 +31,10 @@ export class AppComponent implements OnInit
     protected readonly treeLoading = signal(false);
     protected readonly treeError = signal('');
     protected readonly nodeFormMode = signal<'add' | 'edit' | null>(null);
-    protected readonly savingNode = signal(false);
+    protected readonly nodeBusy = signal(false);
     protected readonly nodeSaveError = signal('');
+    protected readonly confirmingDelete = signal(false);
+    protected readonly nodeActionError = signal('');
     protected readonly nodeTypeLabels: Record<RoadmapNodeType, string> = {
         ROADMAP: 'Plan',
         MODULE: 'Modul',
@@ -84,8 +86,7 @@ export class AppComponent implements OnInit
             },
             error: (error: HttpErrorResponse) =>
             {
-                const detail = error.error?.detail;
-                this.createError.set(typeof detail === 'string' ? detail : 'Planul nu a putut fi creat.');
+                this.createError.set(this.getErrorMessage(error, 'Planul nu a putut fi creat.'));
                 this.creating.set(false);
             }
         });
@@ -93,10 +94,11 @@ export class AppComponent implements OnInit
 
     protected selectRoadmap(id: number): void
     {
-        if(this.savingNode())
+        if(this.nodeBusy())
             return;
 
         this.closeNodeForm();
+        this.cancelDelete();
         this.treeRequest?.unsubscribe();
         this.selectedRoadmapId.set(id);
         this.roadmapTree.set(null);
@@ -121,16 +123,18 @@ export class AppComponent implements OnInit
 
     protected selectNode(node: RoadmapNode): void
     {
-        if(this.savingNode())
+        if(this.nodeBusy())
             return;
 
         this.closeNodeForm();
+        this.cancelDelete();
         this.selectedNode.set(node);
     }
 
     protected openNodeForm(mode: 'add' | 'edit'): void
     {
         this.nodeSaveError.set('');
+        this.nodeActionError.set('');
         this.nodeFormMode.set(mode);
     }
 
@@ -145,10 +149,10 @@ export class AppComponent implements OnInit
         const roadmap = this.roadmapTree();
         const node = this.selectedNode();
         const mode = this.nodeFormMode();
-        if(!roadmap || !node || !mode || this.savingNode())
+        if(!roadmap || !node || !mode || this.nodeBusy())
             return;
 
-        this.savingNode.set(true);
+        this.nodeBusy.set(true);
         this.nodeSaveError.set('');
 
         const { type, ...fields } = value;
@@ -167,16 +171,109 @@ export class AppComponent implements OnInit
                 if(mode === 'add')
                     this.treeComponent()?.expandModule(node.id);
                 this.selectedNode.set(savedNode);
-                this.savingNode.set(false);
+                this.nodeBusy.set(false);
                 this.closeNodeForm();
             },
             error: (error: HttpErrorResponse) =>
             {
-                const detail = error.error?.detail;
-                this.nodeSaveError.set(typeof detail === 'string' ? detail : 'Elementul nu a putut fi salvat.');
-                this.savingNode.set(false);
+                this.nodeSaveError.set(this.getErrorMessage(error, 'Elementul nu a putut fi salvat.'));
+                this.nodeBusy.set(false);
             }
         });
+    }
+
+    protected toggleCompleted(event: Event): void
+    {
+        // Caseta reflecta starea confirmata de server.
+        event.preventDefault();
+        const roadmap = this.roadmapTree();
+        const node = this.selectedNode();
+        if(!roadmap || !node || node.completed === undefined || this.nodeBusy())
+            return;
+
+        this.nodeBusy.set(true);
+        this.nodeActionError.set('');
+        this.roadmapsApi.updateNode(roadmap.id, node.id, { completed: !node.completed }).subscribe({
+            next: updatedNode =>
+            {
+                this.roadmapTree.set(this.updateTreeNode(roadmap, node.id, () => updatedNode));
+                this.selectedNode.set(updatedNode);
+                this.nodeBusy.set(false);
+            },
+            error: (error: HttpErrorResponse) =>
+            {
+                this.nodeActionError.set(this.getErrorMessage(error, 'Starea activitatii nu a putut fi salvata.'));
+                this.nodeBusy.set(false);
+            }
+        });
+    }
+
+    protected confirmDelete(): void
+    {
+        this.nodeActionError.set('');
+        this.confirmingDelete.set(true);
+    }
+
+    protected cancelDelete(): void
+    {
+        this.confirmingDelete.set(false);
+        this.nodeActionError.set('');
+    }
+
+    protected deleteSelectedNode(): void
+    {
+        const roadmap = this.roadmapTree();
+        const node = this.selectedNode();
+        if(!roadmap || !node || !this.confirmingDelete() || this.nodeBusy())
+            return;
+
+        const deletingRoadmap = node.id === roadmap.id;
+        const request = deletingRoadmap
+            ? this.roadmapsApi.deleteRoadmap(roadmap.id)
+            : this.roadmapsApi.deleteNode(roadmap.id, node.id);
+
+        this.nodeBusy.set(true);
+        this.nodeActionError.set('');
+        request.subscribe({
+            next: () =>
+            {
+                if(deletingRoadmap)
+                {
+                    this.roadmaps.update(roadmaps => roadmaps.filter(item => item.id !== roadmap.id));
+                    this.roadmapTree.set(null);
+                    this.selectedRoadmapId.set(null);
+                    this.selectedNode.set(null);
+                }
+                else
+                {
+                    const updatedTree = this.removeTreeNode(roadmap, node.id);
+                    this.roadmapTree.set(updatedTree);
+                    this.selectedNode.set(updatedTree);
+                }
+
+                this.cancelDelete();
+                this.nodeBusy.set(false);
+            },
+            error: (error: HttpErrorResponse) =>
+            {
+                this.nodeActionError.set(this.getErrorMessage(error, 'Stergerea a esuat.'));
+                this.nodeBusy.set(false);
+            }
+        });
+    }
+
+    private removeTreeNode(root: RoadmapNode, id: number): RoadmapNode
+    {
+        const children = root.children.filter(node => node.id !== id)
+            .map(node => this.removeTreeNode(node, id));
+
+        return { ...root, children };
+    }
+
+    private getErrorMessage(error: HttpErrorResponse, fallback: string): string
+    {
+        const detail = error.error?.detail;
+        return typeof detail === 'string' ? detail : fallback;
     }
 
     private updateTreeNode(node: RoadmapNode, id: number, update: (match: RoadmapNode) => RoadmapNode): RoadmapNode

@@ -100,6 +100,16 @@ button:disabled
     white-space: pre-wrap;
 }
 
+.completion-control
+{
+    margin-bottom: 12px;
+}
+
+.danger:not(:disabled)
+{
+    background-color: #a32121;
+}
+
 .error
 {
     color: #a32121;
